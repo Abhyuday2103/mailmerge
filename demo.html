@@ -152,6 +152,19 @@
   .addrow button:hover{background:#FCF8F1;}
   .clickable{cursor:pointer;}
   .clickable:hover .nm{color:var(--brass-dk);}
+  /* office button + company addresses */
+  .officebtn{display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:99px; font-size:11px; font-weight:600; border:1px solid var(--line); background:#fff; color:var(--slate); cursor:pointer; white-space:nowrap;}
+  .officebtn:hover{border-color:var(--brass); color:var(--brass-dk);}
+  .addrcard{border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px; background:#fff;}
+  .addrcard.bill{border-color:#C9A22766; background:#FDFaf1;}
+  .addrcard .atop{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
+  .atype{display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:99px; font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase;}
+  .atype.bill{background:#FBF1D9; color:#8A6A2F;} .atype.show{background:#EAEDF0; color:#566270;}
+  .addrcard .atext{font-size:14px; line-height:1.5; color:var(--ink);}
+  .addrcard .aacts{margin-left:auto; display:flex; gap:4px;}
+  .afield{display:grid; grid-template-columns:1fr; gap:8px; margin-top:8px;}
+  .afield .arow3{display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px;}
+  .afield input,.afield select{width:100%;}
   /* toast */
   #toast{position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:#fff; padding:10px 16px; border-radius:10px; font-size:13px; opacity:0; pointer-events:none; transition:all .25s; box-shadow:0 8px 24px #0003;}
   #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
@@ -235,7 +248,7 @@
     <div class="export-top">
       <div>
         <h3>Export for mail merge</h3>
-        <div class="meta" id="exportMeta">0 contacts selected · columns: First Name, Last Name, Email, Phone, Ext, Company, Job Title, City, Metro, Region, Tier</div>
+        <div class="meta" id="exportMeta">0 contacts selected · columns: First Name, Last Name, Email, Phone, Ext, Company, Job Title, Street Address, City, State, Zip, Metro, Region, Tier</div>
       </div>
       <div class="export-actions">
         <div class="seg" id="scopeSeg">
@@ -262,6 +275,20 @@
 </div>
 
 <div id="toast"></div>
+
+<div class="overlay" id="companyOverlay" style="display:none">
+  <div class="detail" style="max-width:480px">
+    <div class="detail-head">
+      <div class="dname" id="coName"></div>
+      <div class="dsub">Shop / Billing is what quotes and mailers pull. Add showrooms as needed.</div>
+    </div>
+    <div class="detail-body" id="coBody"></div>
+    <div class="detail-actions">
+      <button class="btn btn-dark" id="coAddBtn">+ Add address</button>
+      <button class="btn btn-ghost" id="coCloseBtn">Close</button>
+    </div>
+  </div>
+</div>
 
 <div class="overlay" id="detailOverlay" style="display:none">
   <div class="detail">
@@ -338,16 +365,29 @@ const DEMO_SEED={
  {firstName:"Raj",lastName:"Menon",email:"raj@claystonetile.example.com",phone:"(630) 555-0199",ext:"",company:"Claystone Tile",title:"Manager",city:"Elgin",region:"Central IL",tier:"Silver",status:"Active"}
 ]
 };
+// Demo-only company addresses, including a multi-office example (Shop/Billing + Showroom).
+const DEMO_COMPANIES={
+"Abhyuday":{
+ "lakeshorestoneworks":{name:"Lakeshore Stone Works",addresses:[{id:"a1",type:"billing",street:"2200 S Kinnickinnic Ave",city:"Milwaukee",state:"WI",zip:"53207"},{id:"a2",type:"showroom",street:"740 N Water St",city:"Milwaukee",state:"WI",zip:"53202"}]},
+ "baysidemarblegranite":{name:"Bayside Marble & Granite",addresses:[{id:"b1",type:"billing",street:"1801 Lime Kiln Rd",city:"Green Bay",state:"WI",zip:"54302"},{id:"b2",type:"showroom",street:"120 N Broadway",city:"Green Bay",state:"WI",zip:"54303"}]},
+ "northsidegranite":{name:"Northside Granite",addresses:[{id:"c1",type:"billing",street:"10900 N Industrial Dr",city:"Mequon",state:"WI",zip:"53092"}]},
+ "capitolcountertops":{name:"Capitol Countertops",addresses:[{id:"d1",type:"billing",street:"3330 Kinsman Blvd",city:"Madison",state:"WI",zip:"53704"}]},
+ "isthmussurfaces":{name:"Isthmus Surfaces",addresses:[{id:"e1",type:"billing",street:"2951 Cahill Main",city:"Fitchburg",state:"WI",zip:"53711"}]},
+ "prairiestonegroup":{name:"Prairie Stone Group",addresses:[{id:"f1",type:"billing",street:"1515 Wabash Ave",city:"Springfield",state:"IL",zip:"62704"}]},
+ "riverbendfabrication":{name:"Riverbend Fabrication",addresses:[{id:"g1",type:"billing",street:"800 SW Washington St",city:"Peoria",state:"IL",zip:"61602"}]}
+}
+};
 let REP="";
 let KEY="mmdemo:none";
 const STATUSES=["Active","Left","Bounced"];
-const EXPORT_COLS=[["firstName","First Name"],["lastName","Last Name"],["email","Email"],["phone","Phone"],["ext","Ext"],["company","Company"],["title","Job Title"],["city","City"],["metro","Metro"],["region","Region"],["tier","Tier"]];
+const EXPORT_COLS=[["firstName","First Name"],["lastName","Last Name"],["email","Email"],["phone","Phone"],["ext","Ext"],["company","Company"],["title","Job Title"],["street","Street Address"],["city","City"],["state","State"],["zip","Zip"],["metro","Metro"],["region","Region"],["tier","Tier"]];
 const BLANK={firstName:"",lastName:"",email:"",phone:"",ext:"",company:"",title:"",city:"",region:"",tier:"",status:"Active",notes:""};
 function newContact(extra){ return Object.assign({id:uid()},BLANK,extra||{}); }
 const $=(id)=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 let contacts=[];
+let companies={}; // keyed by norm(companyName) -> { name, addresses:[{id,type:'billing'|'showroom',street,city,state,zip}] }
 let editingId=null;
 let scope="active";
 let query="", statusFilter="All", companyFilter="All", regionFilter="All", tierFilter="All", metroFilter="All";
@@ -370,6 +410,33 @@ function metroOf(region){
   if(!s) return state||"";   // e.g. "Central IL" -> "IL"
   return s;
 }
+// ---------- company address store ----------
+function companyKey(n){ return norm(n); }
+function getCompany(name){ const k=companyKey(name); return k?companies[k]:null; }
+function ensureCompany(name){ const k=companyKey(name); if(!k) return null; if(!companies[k]) companies[k]={name:name, addresses:[]}; return companies[k]; }
+function billingAddr(name){ const co=getCompany(name); if(!co||!co.addresses.length) return null; return co.addresses.find(a=>a.type==="billing")||co.addresses[0]; }
+function showroomAddrs(name){ const co=getCompany(name); if(!co) return []; return co.addresses.filter(a=>a.type==="showroom"); }
+function liftAddress(companyName, addr){
+  if(!companyName) return;
+  if(!(addr.street||addr.city||addr.state||addr.zip)) return;
+  const co=ensureCompany(companyName);
+  let b=co.addresses.find(a=>a.type==="billing");
+  if(!b){ b={id:uid(),type:"billing",street:"",city:"",state:"",zip:""}; co.addresses.push(b); }
+  ["street","city","state","zip"].forEach(k=>{ if(addr[k]) b[k]=addr[k]; });
+}
+// give every company a billing address, seeded from its contacts' most common city, so nothing is lost on upgrade
+function seedCompaniesFromContacts(){
+  const byCo={};
+  contacts.forEach(c=>{ if(!c.company) return; const k=companyKey(c.company); if(!byCo[k]) byCo[k]={name:c.company,cities:[]}; if(c.city) byCo[k].cities.push(c.city); });
+  Object.keys(byCo).forEach(k=>{
+    if(!companies[k]) companies[k]={name:byCo[k].name, addresses:[]};
+    if(!companies[k].addresses.length){
+      let city=""; const cs=byCo[k].cities;
+      if(cs.length){ const cnt={}; cs.forEach(x=>cnt[x]=(cnt[x]||0)+1); city=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]; }
+      companies[k].addresses.push({id:uid(),type:"billing",street:"",city:city,state:"",zip:""});
+    }
+  });
+}
 let expanded=new Set();
 let expandAll=false;
 let localUpdatedAt=Number(localStorage.getItem(KEY+":ts")||0);
@@ -380,12 +447,13 @@ let dirty=false, pushTimer=null, pollTimer=null;
 function load(){
   try{
     const r=localStorage.getItem(KEY);
-    if(r){ contacts=JSON.parse(r); }
-    else if(typeof DEMO_SEED!=="undefined" && DEMO_SEED[REP]){ contacts=DEMO_SEED[REP].map(c=>newContact(c)); } // demo: preload this rep's sample book
-    else { contacts=[]; }
-  }catch(e){ contacts=[]; }
+    if(r){ const p=JSON.parse(r); if(Array.isArray(p)){ contacts=p; companies={}; } else { contacts=p.contacts||[]; companies=p.companies||{}; } }
+    else if(typeof DEMO_SEED!=="undefined" && DEMO_SEED[REP]){ contacts=DEMO_SEED[REP].map(c=>newContact(c)); companies={}; } // demo: preload this rep's sample book
+    else { contacts=[]; companies={}; }
+    seedCompaniesFromContacts();
+  }catch(e){ contacts=[]; companies={}; }
 }
-function saveLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(contacts)); localStorage.setItem(KEY+":ts", String(localUpdatedAt)); }catch(e){} }
+function saveLocal(){ try{ localStorage.setItem(KEY, JSON.stringify({contacts,companies})); localStorage.setItem(KEY+":ts", String(localUpdatedAt)); }catch(e){} }
 function persist(){ localUpdatedAt=Date.now(); saveLocal(); if(cloud.on) schedulePush(); }
 
 // ---------- helpers ----------
@@ -401,7 +469,10 @@ function mapHeader(h){
   if(["company","account","organization","organisation","client","firm","companyname"].includes(n)) return "company";
   if(["title","jobtitle","position","role"].includes(n)) return "title";
   if(["city","town"].includes(n)) return "city";
-  if(["region","territory","area","zone","market","state"].includes(n)) return "region";
+  if(["region","territory","area","zone","market"].includes(n)) return "region";
+  if(["street","streetaddress","address","addressline1","address1","addr","mailingaddress","billingaddress","streetaddress1","addressline"].includes(n)) return "street";
+  if(["state","st","province"].includes(n)) return "state";
+  if(["zip","zipcode","postal","postalcode","postcode"].includes(n)) return "zip";
   if(["tier","grade","level","segment"].includes(n)) return "tier";
   if(["status"].includes(n)) return "status";
   if(["notes","note","comment","comments"].includes(n)) return "notes";
@@ -587,6 +658,17 @@ function render(){
     else { tier.style.visibility="hidden"; }
     meta.appendChild(tier);
 
+    if(name!==NOCO){
+      const b=billingAddr(name); const shn=showroomAddrs(name).length;
+      const office=el("button","officebtn");
+      office.title="Addresses (Shop/Billing and Showrooms)";
+      const pin='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10Z"/><circle cx="12" cy="11" r="2"/></svg>';
+      const hasAddr=b&&(b.street||b.city||b.state||b.zip);
+      office.innerHTML=pin+" "+(hasAddr?(b.city||"address"):"+ address")+(shn?(" +"+shn):"");
+      office.onclick=(ev)=>{ ev.stopPropagation(); openCompany(name); };
+      meta.appendChild(office);
+    }
+
     const regs=[...new Set(members.map(m=>m.region).filter(Boolean))];
     if(regs.length===1){ meta.appendChild(el("span","gregion",regs[0])); }
     else if(regs.length>1){
@@ -661,7 +743,7 @@ function populateDatalists(){
 }
 function updateExportMeta(){
   const n=getScopeRows().length;
-  $("exportMeta").textContent=n+" contact"+(n===1?"":"s")+" selected · columns: First Name, Last Name, Email, Phone, Ext, Company, Job Title, City, Metro, Region, Tier";
+  $("exportMeta").textContent=n+" contact"+(n===1?"":"s")+" selected · columns: First Name, Last Name, Email, Phone, Ext, Company, Job Title, Street Address, City, State, Zip, Metro, Region, Tier";
 }
 function cycleCompanyTier(company, current){
   const order=["Gold","Silver","Bronze",""];
@@ -711,6 +793,7 @@ function saveForm(){
   if(!d.firstName && !d.lastName && !d.email){ toast("Add at least a name or an email."); return; }
   if(d.email && !emailOk(d.email)){ toast("That email address looks off, check it."); return; }
   if(d.company) d.company=snapCompany(d.company); // kill accidental duplicate companies
+  if(d.company) ensureCompany(d.company); // make sure the company exists in the address store
   if(!editingId && d.company && !d.tier){ const ex=contacts.find(c=>(c.company||"")===d.company && c.tier); if(ex) d.tier=ex.tier; }
   if(editingId){ contacts=contacts.map(c=>c.id===editingId?Object.assign({},c,d):c); }
   else { contacts.unshift(newContact(d)); }
@@ -720,6 +803,15 @@ function saveForm(){
 let detailId=null;
 function drow(label,valNode){ const r=el("div","drow"); r.appendChild(el("div","dlab",label)); const v=el("div","dval"); if(typeof valNode==="string"){ if(valNode){ v.textContent=valNode; } else { v.className="dval empty"; v.textContent="—"; } } else if(valNode){ v.appendChild(valNode); } else { v.className="dval empty"; v.textContent="—"; } r.appendChild(v); return r; }
 function linkNode(href,text){ const a=document.createElement("a"); a.href=href; a.textContent=text; return a; }
+function addrNode(c){ // billing address block, falling back to the contact's city
+  const b=billingAddr(c.company)||{};
+  const street=b.street||"";
+  const city=b.city||c.city||"";
+  const line2=[city,[b.state||"",b.zip||""].filter(Boolean).join(" ")].filter(s=>s&&s.trim()).join(", ");
+  const lines=[street,line2].filter(s=>s&&s.trim());
+  if(!lines.length) return "";
+  const wrap=document.createElement("div"); lines.forEach((ln,i)=>{ if(i) wrap.appendChild(document.createElement("br")); wrap.appendChild(document.createTextNode(ln)); }); return wrap;
+}
 function openDetail(id){
   const c=contacts.find(x=>x.id===id); if(!c) return;
   detailId=id;
@@ -730,7 +822,9 @@ function openDetail(id){
   body.appendChild(drow("Phone", c.phone?linkNode("tel:"+c.phone.replace(/[^+0-9]/g,""), c.phone+(c.ext?" ×"+c.ext:"")):""));
   body.appendChild(drow("Company", c.company||""));
   body.appendChild(drow("Title", c.title||""));
-  body.appendChild(drow("City", c.city||""));
+  body.appendChild(drow("Address", addrNode(c)));
+  const shn=showroomAddrs(c.company).length;
+  if(shn) body.appendChild(drow("Showrooms", shn+" on file"));
   body.appendChild(drow("Region", c.region||""));
   body.appendChild(drow("Metro", metroOf(c.region)||""));
   body.appendChild(drow("Tier", c.tier||""));
@@ -739,6 +833,77 @@ function openDetail(id){
   $("detailOverlay").style.display="flex";
 }
 function closeDetail(){ $("detailOverlay").style.display="none"; detailId=null; }
+// ---------- company addresses panel ----------
+let coCurrent=null, coEditing=null;
+function openCompany(name){ coCurrent=name; coEditing=null; ensureCompany(name); $("coName").textContent=name; renderCompanyPanel(); $("companyOverlay").style.display="flex"; }
+function closeCompany(){ $("companyOverlay").style.display="none"; coCurrent=null; coEditing=null; }
+function addAddress(){ coEditing="new"; renderCompanyPanel(); }
+function editAddress(id){ coEditing=id; renderCompanyPanel(); }
+function deleteAddress(id){
+  const co=getCompany(coCurrent); if(!co) return;
+  const was=co.addresses.find(a=>a.id===id);
+  co.addresses=co.addresses.filter(a=>a.id!==id);
+  if(was&&was.type==="billing"&&co.addresses.length){ co.addresses[0].type="billing"; } // keep one billing when any remain
+  persist(); renderCompanyPanel(); render();
+}
+function saveAddress(){
+  const co=ensureCompany(coCurrent);
+  const data={ street:$("ca_street").value.trim(), city:$("ca_city").value.trim(), state:$("ca_state").value.trim().toUpperCase(), zip:$("ca_zip").value.trim(), type:$("ca_type").value };
+  if(!(data.street||data.city||data.state||data.zip)){ toast("Enter at least part of the address."); return; }
+  if(data.type==="billing"){
+    const other=co.addresses.find(a=>a.type==="billing" && a.id!==coEditing);
+    if(other){ if(confirm("This company already has a Shop / Billing address. Make this the Shop / Billing and move the old one to Showroom?")){ other.type="showroom"; } else { data.type="showroom"; } }
+  }
+  if(coEditing && coEditing!=="new"){ const a=co.addresses.find(x=>x.id===coEditing); if(a) Object.assign(a,data); }
+  else { co.addresses.push(Object.assign({id:uid()},data)); }
+  coEditing=null; persist(); renderCompanyPanel(); render();
+}
+function renderCompanyPanel(){
+  const co=getCompany(coCurrent); const body=$("coBody"); body.innerHTML="";
+  $("coAddBtn").style.display=coEditing?"none":"";
+  if(coEditing){
+    const editing = coEditing!=="new" ? co.addresses.find(a=>a.id===coEditing) : null;
+    const defType = editing ? editing.type : (co.addresses.some(a=>a.type==="billing") ? "showroom" : "billing");
+    const card=el("div","addrcard");
+    card.innerHTML=
+      '<div class="afield">'+
+      '<input id="ca_street" placeholder="Street address" value="'+esc(editing&&editing.street)+'">'+
+      '<div class="arow3">'+
+        '<input id="ca_city" placeholder="City" value="'+esc(editing&&editing.city)+'">'+
+        '<input id="ca_state" placeholder="State" maxlength="4" value="'+esc(editing&&editing.state)+'">'+
+        '<input id="ca_zip" placeholder="Zip" value="'+esc(editing&&editing.zip)+'">'+
+      '</div>'+
+      '<select id="ca_type"><option value="billing"'+(defType==="billing"?" selected":"")+'>Shop / Billing</option><option value="showroom"'+(defType==="showroom"?" selected":"")+'>Showroom</option></select>'+
+      '</div>'+
+      '<div class="panel-actions" style="margin-top:12px"><button class="btn btn-green" id="ca_save">Save address</button><button class="btn btn-ghost" id="ca_cancel">Cancel</button></div>';
+    body.appendChild(card);
+    $("ca_save").onclick=saveAddress;
+    $("ca_cancel").onclick=()=>{ coEditing=null; renderCompanyPanel(); };
+    $("ca_street").focus();
+    return;
+  }
+  if(!co||!co.addresses.length){ body.appendChild(el("div","cell-muted","No addresses yet. Add the Shop / Billing address.")); return; }
+  const ordered=co.addresses.slice().sort((a,b)=>(b.type==="billing")-(a.type==="billing"));
+  ordered.forEach(a=>{
+    const card=el("div","addrcard"+(a.type==="billing"?" bill":""));
+    const top=el("div","atop");
+    const badge=el("span","atype "+(a.type==="billing"?"bill":"show")); badge.textContent=(a.type==="billing"?"Shop / Billing":"Showroom");
+    top.appendChild(badge);
+    const acts=el("div","aacts");
+    const ed=el("button","icon-btn"); ed.title="Edit"; ed.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>'; ed.onclick=()=>editAddress(a.id);
+    const dl=el("button","icon-btn del"); dl.title="Delete"; dl.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>'; dl.onclick=()=>deleteAddress(a.id);
+    acts.appendChild(ed); acts.appendChild(dl); top.appendChild(acts);
+    card.appendChild(top);
+    const txt=el("div","atext");
+    const line2=[a.city||"",[a.state||"",a.zip||""].filter(Boolean).join(" ")].filter(s=>s&&s.trim()).join(", ");
+    const lines=[a.street||"",line2].filter(s=>s&&s.trim());
+    if(lines.length){ lines.forEach((ln,i)=>{ if(i) txt.appendChild(document.createElement("br")); txt.appendChild(document.createTextNode(ln)); }); }
+    else { txt.textContent="(no address entered)"; }
+    card.appendChild(txt);
+    body.appendChild(card);
+  });
+}
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
 function cycleStatus(id){
   contacts=contacts.map(c=>{ if(c.id!==id)return c; const i=(STATUSES.indexOf(c.status)+1)%STATUSES.length; return Object.assign({},c,{status:STATUSES[i]}); });
   persist(); render();
@@ -753,25 +918,36 @@ function importCSV(file){
       if(rows.length<2){ toast("That file needs a header row plus at least one contact."); return; }
       const headers=rows[0].map(mapHeader);
       const batchRegion=$("importRegion").value.trim();
-      const tierByCompany={}; contacts.forEach(c=>{ if(c.company && c.tier && !tierByCompany[c.company]) tierByCompany[c.company]=c.tier; });
-      const imported=[];
+      const tierByCompany={}; contacts.forEach(c=>{ if(c.company && c.tier && !tierByCompany[companyKey(c.company)]) tierByCompany[companyKey(c.company)]=c.tier; });
+      let added=0, updated=0, dupRows=0;
+      const toAdd=[], batchEmails=new Set();
       for(let i=1;i<rows.length;i++){
-        const r=rows[i]; const c=newContact();
+        const r=rows[i]; const c=newContact(); const addr={street:"",city:"",state:"",zip:""};
         headers.forEach((h,ci)=>{
-          const v=(r[ci]||"").trim();
+          const v=(r[ci]||"").trim(); if(!h) return;
           if(h==="fullName"){ const p=v.split(/\s+/); c.firstName=p.shift()||""; c.lastName=p.join(" "); }
-          else if(h && h!=="fullName"){ c[h]=v; }
+          else if(h==="street"||h==="state"||h==="zip"){ addr[h]=v; }
+          else if(h==="city"){ c.city=v; addr.city=v; }
+          else { c[h]=v; }
         });
         if(!STATUSES.includes(c.status)) c.status="Active";
         if(!c.region && batchRegion) c.region=batchRegion;
-        if(!c.tier && c.company && tierByCompany[c.company]) c.tier=tierByCompany[c.company];
-        if(c.firstName||c.lastName||c.email) imported.push(c);
+        if(!(c.firstName||c.lastName||c.email)) continue;
+        if(c.company){ const co=ensureCompany(c.company); c.company=co.name; } // unify spelling to the first-seen / existing name
+        if(!c.tier && c.company && tierByCompany[companyKey(c.company)]) c.tier=tierByCompany[companyKey(c.company)];
+        liftAddress(c.company, addr); // the imported address is the company's main (billing) address
+        const em=c.email.toLowerCase();
+        if(em && batchEmails.has(em)){ dupRows++; continue; } // in-file duplicate
+        if(em) batchEmails.add(em);
+        let target = em ? contacts.find(x=>x.email && x.email.toLowerCase()===em) : null;
+        if(target){ let ch=false; ["firstName","lastName","phone","ext","company","title","city","region","tier"].forEach(k=>{ if(c[k] && c[k]!==target[k]){ target[k]=c[k]; ch=true; } }); if(ch) updated++; }
+        else { toAdd.push(c); added++; }
       }
-      const seen=new Set(contacts.map(c=>c.email.toLowerCase()).filter(Boolean));
-      const fresh=imported.filter(c=>!c.email||!seen.has(c.email.toLowerCase()));
-      contacts=fresh.concat(contacts); persist(); render();
-      const dup=imported.length-fresh.length;
-      toast("Imported "+fresh.length+" contact"+(fresh.length===1?"":"s")+(dup?" · skipped "+dup+" duplicate"+(dup===1?"":"s"):""));
+      contacts=toAdd.concat(contacts); persist(); render();
+      let msg="Imported "+added+" new";
+      if(updated) msg+=", updated "+updated;
+      if(dupRows) msg+=", skipped "+dupRows+" in-file duplicate"+(dupRows===1?"":"s");
+      toast(msg+".");
     }catch(err){ toast("Couldn't read that file. Use a .csv with a header row."); }
   };
   reader.readAsText(file);
@@ -781,17 +957,34 @@ function importCSV(file){
 function doExport(kind){
   const base=getScopeRows();
   if(!base.length){ toast("No contacts in that selection to export."); return; }
-  const rows=base.map(c=>Object.assign({},c,{metro:metroOf(c.region)})); // derive Metro column
+  const rows=base.map(c=>{ const b=billingAddr(c.company)||{}; return Object.assign({},c,{ metro:metroOf(c.region), street:b.street||"", city:b.city||c.city||"", state:b.state||"", zip:b.zip||"" }); }); // address block from the company billing address
   if(kind==="csv") download("mail-merge-list.csv",new Blob([buildCSV(rows)],{type:"text/csv;charset=utf-8;"}));
   else download("mail-merge-list.xlsx",buildXLSX(rows));
   toast("Exported "+rows.length+" contact"+(rows.length===1?"":"s")+" as "+kind.toUpperCase()+".");
 }
+// One row per company with its billing block, for the quote generator and mailers.
+function exportCompaniesCSV(){
+  const cols=[["company","Company"],["street","Street Address"],["city","City"],["state","State"],["zip","Zip"],["tier","Tier"],["region","Region"],["contact","Primary Contact"],["email","Email"],["phone","Phone"]];
+  const names=[...new Set(contacts.map(c=>c.company).filter(Boolean))].sort();
+  if(!names.length){ toast("No companies to export."); return; }
+  const rows=names.map(nm=>{
+    const b=billingAddr(nm)||{}; const mem=contacts.filter(c=>c.company===nm);
+    const primary=mem.find(c=>c.status==="Active")||mem[0]||{};
+    return { company:nm, street:b.street||"", city:b.city||"", state:b.state||"", zip:b.zip||"",
+             tier:(mem.find(m=>m.tier)||{}).tier||"", region:(mem.find(m=>m.region)||{}).region||"",
+             contact:((primary.firstName||"")+" "+(primary.lastName||"")).trim(), email:primary.email||"", phone:primary.phone||"" };
+  });
+  const head=cols.map(c=>c[1]).join(",");
+  const body=rows.map(r=>cols.map(c=>csvCell(r[c[0]])).join(",")).join("\n");
+  download("company-billing.csv", new Blob(["﻿"+head+"\n"+body],{type:"text/csv;charset=utf-8;"}));
+  toast("Exported "+rows.length+" compan"+(rows.length===1?"y":"ies")+" (billing).");
+}
 
 // ---------- backup ----------
-function backup(){ download("contacts-backup.json",new Blob([JSON.stringify(contacts,null,2)],{type:"application/json"})); toast("Backup saved."); }
+function backup(){ download("contacts-backup.json",new Blob([JSON.stringify({contacts,companies},null,2)],{type:"application/json"})); toast("Backup saved."); }
 function restore(file){
   const reader=new FileReader();
-  reader.onload=e=>{ try{ const arr=JSON.parse(e.target.result); if(Array.isArray(arr)){ contacts=arr.map(c=>newContact(c)); persist(); render(); toast("Restored "+arr.length+" contacts."); } else toast("That backup file didn't look right."); }catch(err){ toast("That backup file couldn't be read."); } };
+  reader.onload=e=>{ try{ const p=JSON.parse(e.target.result); let arr=null; if(Array.isArray(p)){ arr=p; companies={}; } else if(p&&Array.isArray(p.contacts)){ arr=p.contacts; companies=p.companies||{}; } if(arr){ contacts=arr.map(c=>newContact(c)); seedCompaniesFromContacts(); persist(); render(); toast("Restored "+arr.length+" contacts."); } else toast("That backup file didn't look right."); }catch(err){ toast("That backup file couldn't be read."); } };
   reader.readAsText(file);
 }
 
@@ -812,11 +1005,17 @@ $("dCloseBtn").onclick=closeDetail;
 $("dEditBtn").onclick=()=>{ const id=detailId; closeDetail(); openEdit(id); };
 $("dDelBtn").onclick=()=>{ if(detailId){ contacts=contacts.filter(x=>x.id!==detailId); persist(); closeDetail(); render(); } };
 $("detailOverlay").onclick=(e)=>{ if(e.target===$("detailOverlay")) closeDetail(); };
-document.addEventListener("keydown",e=>{ if(e.key==="Escape" && $("detailOverlay").style.display==="flex") closeDetail(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ if($("detailOverlay").style.display==="flex") closeDetail(); if($("companyOverlay").style.display==="flex") closeCompany(); } });
 $("importBtn").onclick=()=>$("importFile").click();
 $("importFile").onchange=e=>{ if(e.target.files[0]) importCSV(e.target.files[0]); e.target.value=""; };
 $("csvBtn").onclick=()=>doExport("csv");
 $("xlsxBtn").onclick=()=>doExport("xlsx");
+$("coCloseBtn").onclick=closeCompany;
+$("coAddBtn").onclick=addAddress;
+$("companyOverlay").onclick=(e)=>{ if(e.target===$("companyOverlay")) closeCompany(); };
+$("companyOverlay").addEventListener("keydown",e=>{ if(e.key==="Enter"&&coEditing) saveAddress(); });
+// company-billing export button, next to the Excel button
+(function(){ const x=$("xlsxBtn"); if(x&&x.parentNode){ const b=document.createElement("button"); b.className="btn btn-ghost"; b.id="coCsvBtn"; b.textContent="Company billing (CSV)"; b.title="One row per company with its Shop/Billing address, for quotes and mailers"; x.parentNode.appendChild(b); b.onclick=exportCompaniesCSV; } })();
 $("scopeSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b)return; scope=b.dataset.scope; [...$("scopeSeg").children].forEach(x=>x.classList.toggle("on",x===b)); render(); });
 $("backupBtn").onclick=backup;
 $("restoreBtn").onclick=()=>$("restoreFile").click();
@@ -835,7 +1034,7 @@ function schedulePush(){ dirty=true; if(!cloud.on||!cloud.user) return; setSync(
 async function pushCloud(){
   if(!cloud.on||!cloud.user) return;
   try{
-    const { error }=await cloud.client.from("lists").upsert({ owner:cloud.user.id, data:contacts, updated_at:new Date(localUpdatedAt).toISOString() });
+    const { error }=await cloud.client.from("lists").upsert({ owner:cloud.user.id, data:{contacts,companies}, updated_at:new Date(localUpdatedAt).toISOString() });
     if(error) throw error;
     dirty=false; setSync("ok","Synced");
   }catch(e){ setSync("off","Offline, will retry"); }
@@ -848,7 +1047,8 @@ async function pullCloud(){
     if(data){
       const remoteTs=Date.parse(data.updated_at)||0;
       if(remoteTs>localUpdatedAt){
-        contacts=Array.isArray(data.data)?data.data.map(c=>newContact(c)):[];
+        const d=data.data; if(Array.isArray(d)){ contacts=d.map(c=>newContact(c)); companies={}; } else { contacts=(d&&d.contacts||[]).map(c=>newContact(c)); companies=(d&&d.companies)||{}; }
+        seedCompaniesFromContacts();
         localUpdatedAt=remoteTs; saveLocal(); render(); setSync("ok","Synced");
       } else if(localUpdatedAt>remoteTs && dirty){ pushCloud(); }
       else { setSync("ok","Synced"); }
@@ -898,22 +1098,25 @@ function demoEnter(name){
   REP=String(name||"").trim(); if(!REP) return;
   try{ localStorage.setItem("mmdemo:rep",REP); }catch(e){}
   KEY="mmdemo:"+REP;
-  localUpdatedAt=Number(localStorage.getItem(KEY+":ts")||0);
+  const fresh=!(function(){ try{ return localStorage.getItem(KEY); }catch(e){ return null; } })();
+  localUpdatedAt=Number((function(){ try{ return localStorage.getItem(KEY+":ts"); }catch(e){ return 0; } })()||0);
   $("demoOverlay").style.display="none";
   $("syncbar").style.display="flex";
   $("syncchip").className="syncchip ok"; $("syncchipText").textContent="Demo";
   $("syncWho").textContent="Workspace: "+REP;
   $("signoutBtn").style.display="inline"; $("signoutBtn").textContent="Switch rep";
-  load(); render();
+  load();
+  if(fresh && typeof DEMO_COMPANIES!=="undefined" && DEMO_COMPANIES[REP]){ Object.keys(DEMO_COMPANIES[REP]).forEach(k=>{ companies[k]=DEMO_COMPANIES[REP][k]; }); saveLocal(); }
+  render();
 }
 function demoSignout(){
   REP=""; try{ localStorage.removeItem("mmdemo:rep"); }catch(e){}
-  contacts=[]; render();
+  contacts=[]; companies={}; render();
   $("demoName").value=""; $("demoOverlay").style.display="flex"; setTimeout(()=>$("demoName").focus(),60);
 }
 $("demoEnterBtn").onclick=()=>demoEnter($("demoName").value);
 $("demoName").addEventListener("keydown",e=>{ if(e.key==="Enter") demoEnter($("demoName").value); });
-$("signoutBtn").onclick=demoSignout; // override cloud signout in demo
+$("signoutBtn").onclick=demoSignout;
 
 REP=(()=>{ try{ return localStorage.getItem("mmdemo:rep")||""; }catch(e){ return ""; } })();
 if(REP){ demoEnter(REP); }
