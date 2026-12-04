@@ -940,7 +940,7 @@ function importCSV(file){
         if(em && batchEmails.has(em)){ dupRows++; continue; } // in-file duplicate
         if(em) batchEmails.add(em);
         let target = em ? contacts.find(x=>x.email && x.email.toLowerCase()===em) : null;
-        if(target){ let ch=false; ["firstName","lastName","phone","ext","company","title","city","region","tier"].forEach(k=>{ if(c[k] && c[k]!==target[k]){ target[k]=c[k]; ch=true; } }); if(ch) updated++; }
+        if(target){ let ch=false; ["firstName","lastName","phone","ext","company","title","region","tier"].forEach(k=>{ if(c[k] && c[k]!==target[k]){ target[k]=c[k]; ch=true; } }); if(ch) updated++; } // city is an address field now: it fills the company billing address, never an existing contact
         else { toAdd.push(c); added++; }
       }
       contacts=toAdd.concat(contacts); persist(); render();
